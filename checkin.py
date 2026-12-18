@@ -38,33 +38,36 @@ with sync_playwright() as p:
     except Exception as e:
         print('checkin btn err', str(e)[:200], flush=True)
     pg.wait_for_timeout(5000)
-    print('TEXT_MODAL', ' | '.join(pg.inner_text('body').split('\n'))[-900:], flush=True)
     try:
-        pg.get_by_role('button', name='Open gift').click(timeout=10000)
-        print('OPEN_GIFT_1', flush=True)
-    except Exception as e:
-        print('open gift err', str(e)[:200], flush=True)
-    # poll auto-verify 120s, second Open gift at 60s if still there
-    for i in range(24):
-        pg.wait_for_timeout(5000)
-        txt = pg.inner_text('body')
-        if 'day streak' in txt.lower() or 'STREAK' in txt:
-            tail = ' | '.join(txt.split('\n'))[-700:]
-            print(f'POLL {i*5+5}s', tail, flush=True)
-        if "couldn't confirm" in txt or 'Verify you are human' in txt:
-            print(f'PERSON_CHECK at {i*5+5}s', flush=True)
-        if i == 11:
-            try:
-                pg.get_by_role('button', name='Open gift').click(timeout=5000)
-                print('OPEN_GIFT_2', flush=True)
-            except Exception:
-                pass
-        # success heuristic: streak >=1 or balance >0
-        import re
-        m = re.search(r'(\d+)\s*\|\s*DAY\s*\|\s*STREAK', ' | '.join(txt.split('\n')))
-        if m and int(m.group(1)) >= 1:
-            print('SUCCESS_STREAK', m.group(1), flush=True)
+        pg.get_by_role('button', name='Got it').click(timeout=5000)
+        print('COOKIE_GOT_IT', flush=True)
+    except Exception:
+        pass
+    print('TEXT_MODAL', ' | '.join(pg.inner_text('body').split('\n'))[-900:], flush=True)
+    import re
+    for attempt in range(6):
+        try:
+            pg.get_by_role('button', name='Open gift').click(timeout=10000)
+            print(f'OPEN_GIFT_{attempt+1}', flush=True)
+        except Exception as e:
+            print('open gift err', str(e)[:200], flush=True)
+        for i in range(30):
+            pg.wait_for_timeout(5000)
+            txt = pg.inner_text('body')
+            flat = ' | '.join(txt.split('\n'))
+            m = re.search(r'(\d+)\s*\|\s*DAY\s*\|\s*STREAK', flat)
+            if m and int(m.group(1)) >= 1:
+                print('SUCCESS_STREAK', m.group(1), flush=True)
+                attempt = 99
+                break
+            if "didn't finish in time" in txt or "couldn't confirm" in txt:
+                print(f'RETRY_AFTER_TIMEOUT attempt {attempt+1} at {i*5+5}s', flush=True)
+                break
+            if i % 6 == 5:
+                print(f'POLL attempt{attempt+1} {i*5+5}s', flat[-500:], flush=True)
+        if attempt == 99:
             break
+        pg.wait_for_timeout(10000)
     pg.screenshot(path='seas_result.png')
     print('FINAL', ' | '.join(pg.inner_text('body').split('\n'))[-900:], flush=True)
     b.close()
