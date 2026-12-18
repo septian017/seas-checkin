@@ -6,9 +6,13 @@ email = os.environ['SEAS_EMAIL']
 password = os.environ['SEAS_PASSWORD']
 
 with sync_playwright() as p:
-    b = p.chromium.launch(headless=False, args=['--no-first-run','--disable-blink-features=AutomationControlled'])
-    ctx = b.new_context(viewport={'width':1920,'height':1080}, locale='en-US', timezone_id='Asia/Jakarta',
-        user_agent='Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36')
+    channel = os.environ.get('BROWSER_CHANNEL','chromium')
+    print('VARIANT', os.environ.get('RUNNER_OS'), channel, flush=True)
+    kw = dict(headless=False, args=['--no-first-run','--disable-blink-features=AutomationControlled'])
+    if channel == 'chrome':
+        kw['channel'] = 'chrome'
+    b = p.chromium.launch(**kw)
+    ctx = b.new_context(viewport={'width':1920,'height':1080}, locale='en-US')
     pg = ctx.new_page()
     pg.goto('https://os.seasonsprotocol.com/', wait_until='domcontentloaded', timeout=60000)
     pg.wait_for_timeout(8000)
@@ -45,7 +49,7 @@ with sync_playwright() as p:
         pass
     print('TEXT_MODAL', ' | '.join(pg.inner_text('body').split('\n'))[-900:], flush=True)
     import re
-    for attempt in range(6):
+    for attempt in range(2):
         try:
             pg.get_by_role('button', name='Open gift').click(timeout=10000)
             print(f'OPEN_GIFT_{attempt+1}', flush=True)

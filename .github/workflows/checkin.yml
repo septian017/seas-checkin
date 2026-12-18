@@ -3,22 +3,56 @@ on:
   workflow_dispatch:
 jobs:
   checkin:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - os: ubuntu-latest
+            browser: chromium
+          - os: ubuntu-latest
+            browser: chrome
+          - os: macos-latest
+            browser: chromium
+          - os: macos-latest
+            browser: chrome
+          - os: windows-latest
+            browser: chromium
+          - os: windows-latest
+            browser: chrome
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install playwright && playwright install --with-deps chromium
-      - name: checkin
+      - name: install playwright browser
+        shell: bash
+        run: |
+          pip install playwright
+          if [ "${{ runner.os }}" = "Linux" ]; then
+            playwright install --with-deps ${{ matrix.browser }}
+          else
+            playwright install ${{ matrix.browser }}
+          fi
+      - name: checkin linux
+        if: runner.os == 'Linux'
         env:
           SEAS_EMAIL: ${{ secrets.SEAS_EMAIL }}
           SEAS_PASSWORD: ${{ secrets.SEAS_PASSWORD }}
+          BROWSER_CHANNEL: ${{ matrix.browser }}
         run: xvfb-run -a python checkin.py
+      - name: checkin macos windows
+        if: runner.os != 'Linux'
+        env:
+          SEAS_EMAIL: ${{ secrets.SEAS_EMAIL }}
+          SEAS_PASSWORD: ${{ secrets.SEAS_PASSWORD }}
+          BROWSER_CHANNEL: ${{ matrix.browser }}
+        run: python checkin.py
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: seas-result
+          name: seas-result-${{ matrix.os }}-${{ matrix.browser }}
           path: seas_result.png
           if-no-files-found: ignore
