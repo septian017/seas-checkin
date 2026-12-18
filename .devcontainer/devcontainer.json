@@ -1,0 +1,1 @@
+{"name":"seas","image":"mcr.microsoft.com/devcontainers/python:3.12","postCreateCommand":"pip install playwright && playwright install --with-deps chromium && xvfb-run -a python checkin.py > /tmp/seas_out.txt 2>&1; cat /tmp/seas_out.txt","remoteEnv":{"SEAS_EMAIL":"${localEnv:SEAS_EMAIL}"}}
