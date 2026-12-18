@@ -1,0 +1,24 @@
+name: seas-checkin
+on:
+  workflow_dispatch:
+jobs:
+  checkin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright && playwright install --with-deps chromium
+      - name: checkin
+        env:
+          SEAS_EMAIL: ${{ secrets.SEAS_EMAIL }}
+          SEAS_PASSWORD: ${{ secrets.SEAS_PASSWORD }}
+        run: xvfb-run -a python checkin.py
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: seas-result
+          path: seas_result.png
+          if-no-files-found: ignore
